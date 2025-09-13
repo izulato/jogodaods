@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Jogo dos 17 ODS — Ensino Médio</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#06b6d4;--muted:#94a3b8;--success:#10b981}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;background:linear-gradient(180deg,#071126 0%,#071b2a 100%);color:#e6eef6;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+    .app{width:100%;max-width:1000px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));border-radius:14px;padding:22px;box-shadow:0 10px 30px rgba(2,6,23,0.6)}
+    header{display:flex;align-items:center;gap:16px}
+    .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:6px 0 18px;color:var(--muted)}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+    button.btn{background:transparent;border:1px solid rgba(255,255,255,0.06);color:inherit;padding:8px 12px;border-radius:10px;cursor:pointer}
+    button.btn.primary{background:var(--accent);color:#042025;border:none;box-shadow:0 6px 18px rgba(6,182,212,0.12)}
+    .main{display:grid;grid-template-columns:1fr 320px;gap:18px}
+    .card{background:var(--card);padding:14px;border-radius:10px}
+    .question{font-size:18px;margin-bottom:12px}
+    .choices{display:grid;gap:10px}
+    .choice{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);cursor:pointer}
+    .choice:hover{transform:translateY(-2px)}
+    .choice.correct{outline:3px solid rgba(16,185,129,0.12);background:linear-gradient(90deg,rgba(16,185,129,0.06),transparent)}
+    .choice.wrong{outline:3px solid rgba(239,68,68,0.08);background:linear-gradient(90deg,rgba(239,68,68,0.04),transparent)}
+    .meta{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:var(--muted);font-size:14px}
+    .badge{display:inline-flex;align-items:center;gap:8px;padding:6px 8px;border-radius:999px;font-weight:600;background:rgba(255,255,255,0.02)}
+    .ods-list{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:420px;overflow:auto;padding-right:6px}
+    .ods-item{display:flex;gap:10px;align-items:flex-start;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.02)}
+    .ods-num{width:38px;height:38px;border-radius:8px;background:linear-gradient(135deg,#f97316,#ef4444);display:flex;align-items:center;justify-content:center;font-weight:700}
+    .small{font-size:13px;color:var(--muted)}
+    footer{margin-top:14px;text-align:right;color:var(--muted);font-size:13px}
+    @media (max-width:900px){.main{grid-template-columns:1fr}.ods-list{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Jogo dos 17 ODS para Ensino Médio">
+    <header>
+      <div class="logo">ODS</div>
+      <div>
+        <h1>Jogo dos 17 ODS</h1>
+        <p class="lead">Aprenda e teste seus conhecimentos sobre os 17 Objetivos de Desenvolvimento Sustentável (ODS). Modo: Quiz & Cartões de Estudo.</p>
+      </div>
+    </header>
+
+    <div class="controls">
+      <button class="btn primary" id="startBtn">Iniciar Quiz (10 perguntas)</button>
+      <button class="btn" id="studyBtn">Modo Estudo (Cartões)</button>
+      <button class="btn" id="resetBtn">Reiniciar Placar</button>
+      <div style="margin-left:auto" class="badge">Pontuação: <span id="score">0</span></div>
+    </div>
+
+    <div class="main">
+      <section class="card" id="gameArea" aria-live="polite">
+        <div id="intro">
+          <p class="small">Clique em "Iniciar Quiz" para começar. No quiz você receberá uma descrição e deve escolher qual ODS corresponde. No modo estudo, navegue pelos cartões para revisar cada objetivo.</p>
+        </div>
+
+        <div id="quiz" style="display:none">
+          <div class="question" id="questionText"></div>
+          <div class="choices" id="choices"></div>
+          <div class="meta">
+            <div id="qInfo">Pergunta <span id="qIndex">0</span>/10</div>
+            <div id="nextWrap"><button class="btn" id="nextBtn" style="display:none">Próxima</button></div>
+          </div>
+        </div>
+
+        <div id="study" style="display:none">
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+            <button class="btn" id="prevCard">Anterior</button>
+            <button class="btn" id="nextCard">Próxima</button>
+            <div style="margin-left:auto" class="small">Cartão <span id="cardIndex">0</span>/17</div>
+          </div>
+          <div style="padding:18px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent)}">
+            <h2 id="cardTitle" style="margin-top:0"></h2>
+            <p id="cardDesc" class="small"></p>
+            <p class="small" style="margin-top:8px;color:var(--muted)">Dica: peça aos alunos que encontrem notícias locais relacionadas a este ODS e compartilhem em sala.</p>
+          </div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="card">
+          <h3 style="margin-top:0">Lista rápida dos ODS</h3>
+          <div class="ods-list" id="odsList"></div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h4 style="margin:0 0 8px 0">Como usar em sala</h4>
+          <ol class="small" style="padding-left:18px;margin:0">
+            <li>Divida a turma em grupos e jogue em dupla: quem pontuar mais ajuda a criar uma campanha sobre um ODS.</li>
+            <li>Use o modo Estudo antes do Quiz para revisar descrições.</li>
+            <li>Peça para cada grupo relacionar o ODS a uma ação prática na escola.</li>
+          </ol>
+        </div>
+      </aside>
+    </div>
+
+    <footer>Desenvolvido para atividades pedagógicas — adapte livremente para sua aula.</footer>
+  </div>
+
+  <script>
+    // Dados dos 17 ODS (nome curto + descrição simplificada)
+    const ODS = [
+      {num:1, name:'Erradicação da Pobreza', desc:'Acabar com todas as formas de pobreza no mundo.'},
+      {num:2, name:'Fome Zero', desc:'Acabar com a fome, alcançar segurança alimentar e melhorar a nutrição.'},
+      {num:3, name:'Saúde e Bem-estar', desc:'Assegurar uma vida saudável e promover o bem-estar para todos.'},
+      {num:4, name:'Educação de Qualidade', desc:'Assegurar educação inclusiva, equitativa e de qualidade.'},
+      {num:5, name:'Igualdade de Gênero', desc:'Alcançar a igualdade de gênero e empoderar todas as mulheres e meninas.'},
+      {num:6, name:'Água Potável e Saneamento', desc:'Garantir disponibilidade e gestão sustentável da água e saneamento.'},
+      {num:7, name:'Energia Limpa', desc:'Assegurar acesso à energia barata, confiável, sustentável e moderna.'},
+      {num:8, name:'Trabalho Decente e Crescimento Econômico', desc:'Promover crescimento econômico sustentado, emprego pleno e trabalho decente.'},
+      {num:9, name:'Indústria, Inovação e Infraestrutura', desc:'Construir infraestrutura resiliente e promover a industrialização inclusiva.'},
+      {num:10, name:'Redução das Desigualdades', desc:'Reduzir desigualdades dentro e entre países.'},
+      {num:11, name:'Cidades e Comunidades Sustentáveis', desc:'Tornar cidades e assentamentos humanos inclusivos, seguros e sustentáveis.'},
+      {num:12, name:'Consumo e Produção Responsáveis', desc:'Assegurar padrões de consumo e produção sustentáveis.'},
+      {num:13, name:'Ação contra a Mudança Global do Clima', desc:'Tomar medidas urgentes para combater a mudança climática.'},
+      {num:14, name:'Vida na Água', desc:'Conservar e usar de forma sustentável os oceanos, mares e recursos marinhos.'},
+      {num:15, name:'Vida Terrestre', desc:'Proteger, recuperar e promover o uso sustentável dos ecossistemas terrestres.'},
+      {num:16, name:'Paz, Justiça e Instituições Eficazes', desc:'Promover sociedades pacíficas, justas e instituições eficazes.'},
+      {num:17, name:'Parcerias e Meios de Implementação', desc:'Fortalecer os meios de implementação e revitalizar a parceria global.'}
+    ];
+
+    // UI refs
+    const odsList = document.getElementById('odsList');
+    const startBtn = document.getElementById('startBtn');
+    const studyBtn = document.getElementById('studyBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const quizArea = document.getElementById('quiz');
+    const studyArea = document.getElementById('study');
+    const questionText = document.getElementById('questionText');
+    const choicesWrap = document.getElementById('choices');
+    const qIndex = document.getElementById('qIndex');
+    const nextBtn = document.getElementById('nextBtn');
+    const scoreEl = document.getElementById('score');
+    const cardTitle = document.getElementById('cardTitle');
+    const cardDesc = document.getElementById('cardDesc');
+    const cardIndex = document.getElementById('cardIndex');
+    const prevCard = document.getElementById('prevCard');
+    const nextCard = document.getElementById('nextCard');
+
+    // Estado do jogo
+    let score = 0;
+    let questions = [];
+    let currentQ = 0;
+    let mode = 'intro'; // quiz | study
+    let studyIndex = 0;
+
+    // Monta lista lateral
+    function renderODSList(){
+      odsList.innerHTML = '';
+      ODS.forEach(o=>{
+        const it = document.createElement('div'); it.className='ods-item';
+        it.innerHTML = `<div class="ods-num">${String(o.num).padStart(2,'0')}</div><div><strong>${o.name}</strong><div class="small">${o.desc}</div></div>`;
+        odsList.appendChild(it);
+      });
+    }
+
+    // Gera perguntas (10 por jogo)
+    function makeQuestions(n=10){
+      const pool = ODS.slice();
+      shuffle(pool);
+      const qs = pool.slice(0,n).map(item=>{
+        // descrição -> escolha do nome
+        const correct = item;
+        // pegar 3 alternativas
+        const others = ODS.filter(o=>o.num !== correct.num);
+        shuffle(others);
+        const options = [correct, others[0], others[1], others[2]];
+        shuffle(options);
+        return {prompt: correct.desc, answer: correct.name, options: options.map(o=>o.name), num: correct.num};
+      });
+      return qs;
+    }
+
+    // Utils
+    function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+    function startQuiz(){
+      mode='quiz';
+      questions = makeQuestions(10);
+      currentQ = 0;
+      document.getElementById('intro').style.display='none';
+      studyArea.style.display='none';
+      quizArea.style.display='block';
+      renderQuestion();
+    }
+
+    function renderQuestion(){
+      const q = questions[currentQ];
+      questionText.textContent = `"${q.prompt}" — Qual ODS corresponde a essa descrição?`;
+      choicesWrap.innerHTML='';
+      q.options.forEach(opt=>{
+        const b = document.createElement('div'); b.className='choice'; b.tabIndex=0; b.textContent = opt;
+        b.addEventListener('click', ()=>selectChoice(b,opt,q.answer));
+        b.addEventListener('keydown', (e)=>{ if(e.key==='Enter') selectChoice(b,opt,q.answer); });
+        choicesWrap.appendChild(b);
+      });
+      qIndex.textContent = currentQ+1;
+      nextBtn.style.display='none';
+    }
+
+    function selectChoice(elem, selected, correct){
+      // disable others
+      Array.from(choicesWrap.children).forEach(c=>c.style.pointerEvents='none');
+      if(selected===correct){
+        elem.classList.add('correct');
+        score += 10;
+        scoreEl.textContent = score;
+      } else {
+        elem.classList.add('wrong');
+        // highlight correct
+        Array.from(choicesWrap.children).forEach(c=>{if(c.textContent===correct) c.classList.add('correct')});
+      }
+      nextBtn.style.display = 'inline-block';
+    }
+
+    function nextQuestion(){
+      currentQ++;
+      if(currentQ >= questions.length){
+        // fim
+        questionText.textContent = `Quiz finalizado! Sua pontuação: ${score}.`;
+        choicesWrap.innerHTML = `<div class="small">Parabéns! Use o modo de estudo para revisar ODS que você errou.</div>`;
+        nextBtn.style.display='none';
+        document.getElementById('qInfo').textContent = 'Fim';
+      } else {
+        renderQuestion();
+      }
+    }
+
+    // Modo estudo
+    function openStudy(){
+      mode='study';
+      quizArea.style.display='none';
+      studyArea.style.display='block';
+      document.getElementById('intro').style.display='none';
+      studyIndex = 0;
+      renderCard();
+    }
+
+    function renderCard(){
+      const o = ODS[studyIndex];
+      cardTitle.textContent = `${String(o.num).padStart(2,'0')} — ${o.name}`;
+      cardDesc.textContent = o.desc;
+      cardIndex.textContent = studyIndex+1;
+    }
+
+    function resetScore(){ score = 0; scoreEl.textContent = score; }
+
+    // Eventos
+    startBtn.addEventListener('click', ()=>{ startQuiz(); });
+    studyBtn.addEventListener('click', ()=>{ openStudy(); });
+    resetBtn.addEventListener('click', ()=>{ resetScore(); alert('Placar reiniciado.'); });
+    nextBtn.addEventListener('click', ()=>{ nextQuestion(); });
+    prevCard.addEventListener('click', ()=>{ if(studyIndex>0){studyIndex--; renderCard();} });
+    nextCard.addEventListener('click', ()=>{ if(studyIndex<ODS.length-1){studyIndex++; renderCard();} });
+
+    // Inicialização
+    renderODSList();
+    // recomendações de acessibilidade
+    document.querySelectorAll('.choice').forEach(c=>c.setAttribute('role','button'));
+
+  </script>
+</body>
+</html>
